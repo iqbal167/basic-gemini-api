@@ -26,6 +26,57 @@ app.post('/generate-text', async (req, res) => {
   }
 });
 
+app.post('/generate-from-image', upload.single('image'), async (req, res) => {
+  try {
+    const { prompt } = req.body
+    const imageBase64 = req.file.buffer.toString('base64') 
+    const resp = await ai.models.generateContent({
+      model: GEMINI_MODEL,
+      contents: [
+        { text: prompt },
+        { inlineData: { mimeType: req.file.mimetype, data: imageBase64 } }
+      ]
+    });
+    res.json({result: extractText(resp)})
+  } catch (err) {
+    res.status(500).json({result: err.message})
+  }
+});
+
+app.post('/generate-from-document', upload.single('document'), async (req, res) => {
+  try {
+    const { prompt } = req.body
+    const docBase64 = req.file.buffer.toString('base64') 
+    const resp = await ai.models.generateContent({
+      model: GEMINI_MODEL,
+      contents: [
+        { text: prompt || 'Ringkas document berikut:'},
+        { inlineData: { mimeType: req.file.mimetype, data: docBase64 } }
+      ]
+    });
+    res.json({result: extractText(resp)})
+  } catch (err) {
+    res.status(500).json({result: err.message})
+  }
+});
+
+app.post('/generate-from-audio', upload.single('audio'), async (req, res) => {
+  try {
+    const { prompt } = req.body
+    const audioBase64 = req.file.buffer.toString('base64') 
+    const resp = await ai.models.generateContent({
+      model: GEMINI_MODEL,
+      contents: [
+        { text: prompt || 'Transkrip audio berikut:'},
+        { inlineData: { mimeType: req.file.mimetype, data: audioBase64 } }
+      ]
+    });
+    res.json({result: extractText(resp)})
+  } catch (err) {
+    res.status(500).json({result: err.message})
+  }
+});
+
 const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, () => {console.log(`Server is running on http://localhost:${PORT}`)})
